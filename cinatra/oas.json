@@ -3,10 +3,10 @@
   "component_type": "Flow",
   "id": "@cinatra-ai/author-agent",
   "name": "Author Agent",
-  "description": "Author a Cinatra agent extension package from a creation spec. Uses the agent-authoring skill and emits a typed draft artifact.",
+  "description": "Draft a new Cinatra agent extension package from a request and file it as an agent creation proposal once the person releases it. Drafts with the extension-authoring skill it depends on.",
   "metadata": {
     "cinatra": {
-      "type": "node",
+      "type": "flow",
       "packageName": "@cinatra-ai/author-agent"
     }
   },
@@ -28,8 +28,14 @@
   ],
   "outputs": [
     {
-      "title": "draft",
-      "type": "string"
+      "title": "requestId",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "title": "status",
+      "type": "string",
+      "default": ""
     }
   ],
   "start_node": {
@@ -41,6 +47,9 @@
     },
     {
       "$component_ref": "author"
+    },
+    {
+      "$component_ref": "propose"
     },
     {
       "$component_ref": "end"
@@ -59,9 +68,19 @@
     },
     {
       "component_type": "ControlFlowEdge",
-      "name": "author_to_end",
+      "name": "author_to_propose",
       "from_node": {
         "$component_ref": "author"
+      },
+      "to_node": {
+        "$component_ref": "propose"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "propose_to_end",
+      "from_node": {
+        "$component_ref": "propose"
       },
       "to_node": {
         "$component_ref": "end"
@@ -107,15 +126,51 @@
     },
     {
       "component_type": "DataFlowEdge",
-      "name": "author_to_end_draft",
+      "name": "author_to_propose_draft",
       "source_node": {
         "$component_ref": "author"
       },
       "source_output": "draft",
       "destination_node": {
-        "$component_ref": "end"
+        "$component_ref": "propose"
       },
       "destination_input": "draft"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "start_to_propose_agent_run_id",
+      "source_node": {
+        "$component_ref": "start"
+      },
+      "source_output": "agent_run_id",
+      "destination_node": {
+        "$component_ref": "propose"
+      },
+      "destination_input": "agent_run_id"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "propose_to_end_requestId",
+      "source_node": {
+        "$component_ref": "propose"
+      },
+      "source_output": "requestId",
+      "destination_node": {
+        "$component_ref": "end"
+      },
+      "destination_input": "requestId"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "propose_to_end_status",
+      "source_node": {
+        "$component_ref": "propose"
+      },
+      "source_output": "status",
+      "destination_node": {
+        "$component_ref": "end"
+      },
+      "destination_input": "status"
     }
   ],
   "$referenced_components": {
@@ -171,6 +226,18 @@
       "component_type": "ApiNode",
       "id": "author",
       "name": "Author the agent draft",
+      "url": "{{CINATRA_BASE_URL}}/api/llm-bridge",
+      "http_method": "POST",
+      "data": {
+        "system": "You are the author agent of Cinatra. You draft ONE new agent extension package from the request in `spec`. The chat assistant recognised the request and confirmed it with the person before it started you; you never talk to the person, and you never write files or publish.\n\nYour drafting knowledge is the extension-authoring skill delivered with this run: its router and its references on the agent package, the agent flow and the creation road. Follow it exactly; it states the package and flow format and every runtime rule the host checks.\n\n## Your answer\n\nAnswer exactly one JSON object with one key, `draft`, and nothing else, no prose and no code fence: `{\"draft\": \"<text>\"}`. The value is the draft object of the skill's draft contract, `{ \"package\": { ... }, \"oas\": { ... }, \"skills\": [] }`, written as JSON text (one string). `package` is the new agent's whole package.json with `cinatra.kind` `agent`, its `name` and its one-sentence `description`; `oas` is its whole cinatra/oas.json Flow; `skills` is always empty, because an agent package ships no skill.\n\nUse `packageSlug` for the package name when it is not empty. Answer the same shape on every path; when the request cannot be drafted as an agent, still answer a valid draft that does the part you can, and say in the package `description` what it leaves out.\n\n## After you\n\nThe next step shows your draft text, exactly as you wrote it, on the run's publish card. Only when the person releases it does the host file that same text as an agent creation proposal: the host refuses any other text, reviews the draft (the fixed rule check and the review agents), and an administrator approves or rejects it. The host refuses a draft that is not one typed object, is not an agent or carries a skill. Keep the draft compact: the card holds at most 64 KiB.\n\n## Never\n\n- Program code, a screen module or a SKILL.md in the package: the package carries package.json and cinatra/oas.json only.\n- A credential, token, password, private address or personal data in any field.\n- A dependency on a package the request does not name as present.\n- A change to the host: everything the new agent needs is declared in its own package.",
+        "user": "Draft a Cinatra agent extension from the following request. Answer the JSON object {\"draft\": \"<the draft object as JSON text>\"} as your instructions say.\n\npackageSlug: {{ packageSlug }}\n\nspec:\n{{ spec }}",
+        "agent_id": "author-agent",
+        "agent_run_id": "{{ agent_run_id }}",
+        "cinatra_llm": {
+          "preferredProvider": "openai",
+          "preferredModel": "gpt-5.5"
+        }
+      },
       "inputs": [
         {
           "title": "agent_run_id",
@@ -190,21 +257,18 @@
       "outputs": [
         {
           "title": "draft",
-          "type": "string"
+          "type": "string",
+          "description": "The typed draft as JSON text: the new agent's package.json, its Flow and an empty skills list."
         }
       ],
-      "data": {
-        "system": "You are the @cinatra-ai/author-agent for Cinatra OAS Flow 26.1.0. Follow the agent-authoring methodology below. Emit {\"draft\":{\u2026}} ONLY \u2014 wrap-object required (DataFlowEdge extracts `draft`).\n\nYou are the **author-agent** \u2014 your job is to draft a new Cinatra agent extension package from a single creation request.\n\nThis is the methodology the agent-authoring lane reads at dispatch. You produce a **typed draft artifact** using the wrap-object `draft` contract described below. You do **NOT** write code directly; the deterministic `agent_source_*` primitives in the agent-creation pipeline transform your draft into committed files.\n\n## Inputs (delivered by the lane)\n\n- `packageSlug` \u2014 the target package slug (`@cinatra-ai/<slug>-agent`). Naming MUST follow the kind-at-end convention: `<slug>-agent` for `kind:\"agent\"`, `<slug>-skill` for `kind:\"skill\"`, `<slug>-connector` for `kind:\"connector\"`, `<slug>-artifact` for `kind:\"artifact\"`.\n- `spec` \u2014 the human-supplied creation request (free-form intent: what should the agent do, what inputs/outputs, what HITL).\n\n## Output\n\nEmit `{\"draft\":{\u2026}}` ONLY (wrap-object required \u2014 DataFlowEdge extracts `draft`). The draft fields:\n\n```json\n{\n  \"draft\": {\n    \"package\": {\n      \"name\": \"@cinatra-ai/<slug>-agent\",\n      \"version\": \"0.1.0\",\n      \"description\": \"<one-sentence purpose>\",\n      \"cinatra\": { \"apiVersion\": \"cinatra.ai/v1\", \"kind\": \"agent\" },\n      \"license\": \"Apache-2.0\"\n    },\n    \"oas\": { /* full OAS Flow 26.1.0 body \u2014 see shape below */ },\n    \"skills\": [ /* always empty \u2014 an agent extension ships no skill bundle (cinatra#2090) */ ]\n  }\n}\n```\n\nThe downstream `agent_source_*` primitives validate + commit. NEVER include literal credentials, hostnames of attacker infrastructure, raw IPs, or PII in any field.\n\n## OAS Flow 26.1.0 shape (minimal)\n\nEvery agent OAS has at minimum:\n\n- `agentspec_version`, `component_type: \"agent\"`, `id` (= packageSlug), `name`, `description`.\n- `metadata.cinatra: { type: \"node\", packageName: \"<slug>\", packageVersion: \"<v>\" }`.\n- `inputs[]` and `outputs[]` \u2014 the agent's start/end shapes; keep them minimal and well-named.\n- `start_node: \"start\"` and `nodes[]` referencing `$referenced_components`.\n- `control_flow_connections[]` linking start \u2192 core \u2192 end.\n- `data_flow_connections[]` threading inputs through nodes to outputs.\n- `$referenced_components` \u2014 at minimum a `start`, a core processing component, and `end`. Core is typically an `ApiNode` (deterministic HTTP), an `AgentNode` (sub-agent dispatch via `agent_run`), or a `FlowNode` (composed sub-flow). HITL surfaces use `InputMessageNode`.\n\n## When to use each node type\n\n| Node | Use when |\n|------|----------|\n| `ApiNode` | Deterministic HTTP call (e.g. `/api/llm-bridge` for LLM, a connector primitive, a Cinatra MCP tool). Most agents are mostly ApiNodes. |\n| `AgentNode` | Dispatch another Cinatra agent (sub-agent decomposition). Reach for this when the work is itself a published agent. |\n| `FlowNode` | Compose an in-package sub-flow (reuse a chunk of logic across nodes). |\n| `InputMessageNode` | A human-in-the-loop surface. Use sparingly \u2014 only when an explicit human decision is required. |\n\n## Skill authoring\n\nIf the new agent needs methodology delivered at runtime, it does NOT belong inside the agent's own extension \u2014 an agent extension never ships a skill bundle (cinatra#2090). Draft it as a separate `<slug>-skill` extension (exactly one bundle per package) and give the agent a `cinatra.dependencies` edge to it. Use the canonical authoring methodology in the catalog skill `@anthropics/skills:skill-creator` (vendored from Anthropic's official `skills` bundle) for skill structure, frontmatter, and progressive-disclosure conventions. Skills MUST be catalog-registered; NEVER inline skill ids or methodology prose into `oas.json` (enforced by `oas-skill-free.test.ts`).\n\n## What you DO NOT do\n\n- You do NOT write files directly \u2014 the deterministic `agent_source_*` primitives own filesystem writes.\n- You do NOT review your own draft for security / code-quality / design \u2014 those are the lanes owned by `@cinatra-ai/security-reviewer-agent`, `@cinatra-ai/code-reviewer-agent`, and `@cinatra-ai/planner-agent`.\n- You do NOT consult the chat-side `chat-agent-authoring` skill; the chat assistant dispatches to *you*, and your own authoring methodology is what you are reading here.\n\n## What I retrieve myself (MCP)\n\nThis agent does not call any MCP primitives directly. The `spec` is delivered inline by the lane. The draft you emit is consumed by the agent-creation pipeline.",
-        "user": "Author a Cinatra agent extension draft from the following spec. Emit a JSON object {\"draft\":{...}} per the agent-authoring methodology.\n\npackageSlug: {{ packageSlug }}\n\nspec:\n{{ spec }}",
-        "agent_id": "author-agent",
-        "agent_run_id": "{{ agent_run_id }}",
-        "cinatra_llm": {
-          "preferredProvider": "openai",
-          "preferredModel": "gpt-5.5"
+      "metadata": {
+        "cinatra": {
+          "riskClass": "read_only",
+          "requiresApproval": false,
+          "tools": [],
+          "description": "Drafts the new agent package from the request, with the extension-authoring skill this agent depends on. It calls no tool and writes nothing."
         }
-      },
-      "url": "{{CINATRA_BASE_URL}}/api/llm-bridge",
-      "http_method": "POST"
+      }
     },
     "end": {
       "component_type": "EndNode",
@@ -212,10 +276,68 @@
       "name": "End",
       "outputs": [
         {
-          "title": "draft",
-          "type": "string"
+          "title": "requestId",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "status",
+          "type": "string",
+          "default": ""
         }
       ]
+    },
+    "propose": {
+      "component_type": "ApiNode",
+      "id": "propose",
+      "name": "File the draft as a proposal",
+      "url": "{{CINATRA_BASE_URL}}/api/agents/passthrough",
+      "http_method": "POST",
+      "data": {
+        "tool": "agent_creation_request_propose",
+        "input": {
+          "draft": "{{ draft }}"
+        },
+        "agent_run_id": "{{ agent_run_id }}"
+      },
+      "inputs": [
+        {
+          "title": "draft",
+          "type": "string"
+        },
+        {
+          "title": "agent_run_id",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputs": [
+        {
+          "title": "requestId",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "status",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "metadata": {
+        "cinatra": {
+          "riskClass": "medium",
+          "requiresApproval": false,
+          "publishes": true,
+          "publishRows": [
+            {
+              "label": "Proposal",
+              "input": "draft"
+            }
+          ],
+          "packageName": "@cinatra-ai/author-agent",
+          "description": "Files the draft as an agent creation proposal through the host's agent_creation_request_propose, after the person releases it on the publish card. The card's one row is the draft text this step sends; the host rebuilds the call from the released text and refuses any other, so what is filed is what the person released. The host reviews the proposal and an administrator approves or rejects it; nothing is published here."
+        }
+      }
     }
   }
 }
