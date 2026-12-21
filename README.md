@@ -1,19 +1,19 @@
 # Author Agent
 
-Draft a brand-new Cinatra agent extension from a single natural-language description of what you want it to do. Describe the agent — its purpose, its inputs, its outputs, and what it should ask for human approval — and the Author Agent produces a typed draft artifact ready for the downstream agent-creation pipeline to validate, commit, and publish.
+Draft a brand-new Cinatra agent extension from one description of what it should do, and file the draft as an agent creation proposal. The chat assistant does not draft agents itself: when a person asks it for a new agent, it confirms the request and starts this agent. The run's publish card shows the whole draft as one text, the package name and description included; only when the person releases it is that same text filed (the platform refuses any other), reviewed by the platform, and decided by an administrator.
 
 ## Works with
 
-- Cinatra agent-creation pipeline (dispatches the draft to `agent_source_*` primitives)
-- Any Cinatra workspace via the `/api/llm-bridge` endpoint
+- The Cinatra chat assistant, which starts this agent for a confirmed request
+- `@cinatra-ai/extension-authoring-skill`, the drafting knowledge this agent declares as its skill dependency
+- The Cinatra agent creation review and approvals screen, which receive the filed proposal
 
 ## Capabilities
 
-- Draft a new Cinatra agent extension (`kind: agent`) from a free-form description
-- Accept `packageSlug` and `spec` as inputs; emit a `draft` wrap-object for the pipeline
-- Choose the right OAS Flow node shape (ApiNode, AgentNode, FlowNode, InputMessageNode)
-- Lay out inputs, outputs, and human-in-the-loop approval gates per your spec
-- Draft the new agent's methodology into its OAS prompt configuration, or as a separate `-skill` extension the agent depends on
-- Install: add `@cinatra-ai/author-agent` as a dependency in your Cinatra workspace manifest
-- Configure: no credentials required; the agent runs through the platform LLM bridge
-- Troubleshoot: if the draft is rejected, check that `packageSlug` follows `<slug>-agent` naming and that `spec` clearly states inputs, outputs, and any HITL requirements
+- Draft a new Cinatra agent extension (`kind: agent`): its package file and its flow, from a free-form request
+- Accept `spec` (the request) and an optional `packageSlug`
+- Show the whole draft (package file and flow) as one text on the run's publish card before anything is filed
+- File exactly the released draft text as an agent creation proposal through the platform
+- Install: it needs `@cinatra-ai/extension-authoring-skill` installed
+- Configure: no credentials required; the agent runs through the platform model bridge
+- Troubleshoot: if a draft is refused, the run names the reason (not a typed draft, not an agent, or a skill inside the agent package); if the proposal is rejected, ask the chat again with the rejection reason
