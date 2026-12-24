@@ -119,3 +119,15 @@ test("the steps run in this order and hand on these values", () => {
     "start.spec > author.spec",
   ]);
 });
+
+// Filing the draft is the one step that stops for the person: the application holds
+// the run on its publish card in front of it, and the card's one row is the draft
+// text that the step sends.
+test("the draft is filed only from a publishing step whose card shows the text it sends", () => {
+  const declaring = Object.entries(refs)
+    .filter(([, step]) => Object.hasOwn(step.metadata?.cinatra ?? {}, "publishes"))
+    .map(([id, step]) => [id, step.metadata.cinatra.publishes, step.metadata.cinatra.publishRows]);
+  assert.deepEqual(declaring, [["propose", true, [{ label: "Proposal", input: "draft" }]]]);
+  assert.equal(refs.propose.data.tool, "agent_creation_request_propose");
+  assert.deepEqual(refs.propose.data.input, { draft: "{{ draft }}" });
+});
