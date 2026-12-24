@@ -1,11 +1,11 @@
 {
   "name": "@cinatra-ai/author-agent",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "files": [
     "cinatra"
   ],
   "license": "Apache-2.0",
-  "description": "Author agent: drafts a new Cinatra agent extension package from a request, with the extension-authoring skill it depends on, and files the draft as an agent creation proposal once the person releases it on the run's publish card.",
+  "description": "Author agent: drafts a new Cinatra agent extension package from a request, with the extension-authoring skill it depends on, and files the draft as an agent creation proposal for an administrator to decide.",
   "type": "module",
   "cinatra": {
     "apiVersion": "cinatra.ai/v1",
