@@ -37,5 +37,8 @@
       "agent-author"
     ],
     "consumes": []
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
   }
 }
