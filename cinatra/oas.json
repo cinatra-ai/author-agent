@@ -3,7 +3,7 @@
   "component_type": "Flow",
   "id": "@cinatra-ai/author-agent",
   "name": "Author Agent",
-  "description": "Draft a new Cinatra agent extension package from a request and file it as an agent creation proposal once the person releases it. Drafts with the extension-authoring skill it depends on.",
+  "description": "The Author Agent drafts a new Cinatra agent from your request. On its own review screen, you see the draft in plain words and decide whether to send it to the administrator.",
   "metadata": {
     "cinatra": {
       "type": "flow",
@@ -49,6 +49,24 @@
       "$component_ref": "author"
     },
     {
+      "$component_ref": "draft_texts_wrap"
+    },
+    {
+      "$component_ref": "draft_texts"
+    },
+    {
+      "$component_ref": "draft_gate"
+    },
+    {
+      "$component_ref": "draft_decision"
+    },
+    {
+      "$component_ref": "draft_branch"
+    },
+    {
+      "$component_ref": "draft_not_sent"
+    },
+    {
       "$component_ref": "propose"
     },
     {
@@ -68,12 +86,84 @@
     },
     {
       "component_type": "ControlFlowEdge",
-      "name": "author_to_propose",
+      "name": "author_to_draft_texts_wrap",
       "from_node": {
         "$component_ref": "author"
       },
       "to_node": {
+        "$component_ref": "draft_texts_wrap"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_texts_wrap_to_draft_texts",
+      "from_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "to_node": {
+        "$component_ref": "draft_texts"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_texts_to_draft_gate",
+      "from_node": {
+        "$component_ref": "draft_texts"
+      },
+      "to_node": {
+        "$component_ref": "draft_gate"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_gate_to_draft_decision",
+      "from_node": {
+        "$component_ref": "draft_gate"
+      },
+      "to_node": {
+        "$component_ref": "draft_decision"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_decision_to_draft_branch",
+      "from_node": {
+        "$component_ref": "draft_decision"
+      },
+      "to_node": {
+        "$component_ref": "draft_branch"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_branch_send_to_propose",
+      "from_node": {
+        "$component_ref": "draft_branch"
+      },
+      "from_branch": "send",
+      "to_node": {
         "$component_ref": "propose"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_branch_default_to_draft_not_sent",
+      "from_node": {
+        "$component_ref": "draft_branch"
+      },
+      "from_branch": "default",
+      "to_node": {
+        "$component_ref": "draft_not_sent"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_not_sent_to_end",
+      "from_node": {
+        "$component_ref": "draft_not_sent"
+      },
+      "to_node": {
+        "$component_ref": "end"
       }
     },
     {
@@ -123,6 +213,162 @@
         "$component_ref": "author"
       },
       "destination_input": "spec"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "author_agentName_to_draft_texts_wrap_agentName",
+      "source_node": {
+        "$component_ref": "author"
+      },
+      "source_output": "agentName",
+      "destination_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "destination_input": "agentName"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "author_whatItDoes_to_draft_texts_wrap_whatItDoes",
+      "source_node": {
+        "$component_ref": "author"
+      },
+      "source_output": "whatItDoes",
+      "destination_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "destination_input": "whatItDoes"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "author_steps_to_draft_texts_wrap_steps",
+      "source_node": {
+        "$component_ref": "author"
+      },
+      "source_output": "steps",
+      "destination_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "destination_input": "steps"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "author_uses_to_draft_texts_wrap_uses",
+      "source_node": {
+        "$component_ref": "author"
+      },
+      "source_output": "uses",
+      "destination_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "destination_input": "uses"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "author_outsideChanges_to_draft_texts_wrap_outsideChanges",
+      "source_node": {
+        "$component_ref": "author"
+      },
+      "source_output": "outsideChanges",
+      "destination_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "destination_input": "outsideChanges"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_texts_wrap_output_to_draft_texts_text",
+      "source_node": {
+        "$component_ref": "draft_texts_wrap"
+      },
+      "source_output": "output",
+      "destination_node": {
+        "$component_ref": "draft_texts"
+      },
+      "destination_input": "text"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_texts_agentName_to_draft_gate_agentName",
+      "source_node": {
+        "$component_ref": "draft_texts"
+      },
+      "source_output": "agentName",
+      "destination_node": {
+        "$component_ref": "draft_gate"
+      },
+      "destination_input": "agentName"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_texts_whatItDoes_to_draft_gate_whatItDoes",
+      "source_node": {
+        "$component_ref": "draft_texts"
+      },
+      "source_output": "whatItDoes",
+      "destination_node": {
+        "$component_ref": "draft_gate"
+      },
+      "destination_input": "whatItDoes"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_texts_steps_to_draft_gate_steps",
+      "source_node": {
+        "$component_ref": "draft_texts"
+      },
+      "source_output": "steps",
+      "destination_node": {
+        "$component_ref": "draft_gate"
+      },
+      "destination_input": "steps"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_texts_uses_to_draft_gate_uses",
+      "source_node": {
+        "$component_ref": "draft_texts"
+      },
+      "source_output": "uses",
+      "destination_node": {
+        "$component_ref": "draft_gate"
+      },
+      "destination_input": "uses"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_texts_outsideChanges_to_draft_gate_outsideChanges",
+      "source_node": {
+        "$component_ref": "draft_texts"
+      },
+      "source_output": "outsideChanges",
+      "destination_node": {
+        "$component_ref": "draft_gate"
+      },
+      "destination_input": "outsideChanges"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_gate_userResponse_to_draft_decision_answer",
+      "source_node": {
+        "$component_ref": "draft_gate"
+      },
+      "source_output": "userResponse",
+      "destination_node": {
+        "$component_ref": "draft_decision"
+      },
+      "destination_input": "answer"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_decision_output_to_draft_branch_decision",
+      "source_node": {
+        "$component_ref": "draft_decision"
+      },
+      "source_output": "output",
+      "destination_node": {
+        "$component_ref": "draft_branch"
+      },
+      "destination_input": "decision"
     },
     {
       "component_type": "DataFlowEdge",
@@ -229,8 +475,8 @@
       "url": "{{CINATRA_BASE_URL}}/api/llm-bridge",
       "http_method": "POST",
       "data": {
-        "system": "You are the author agent of Cinatra. You draft ONE new agent extension package from the request in `spec`. The chat assistant recognised the request and confirmed it with the person before it started you; you never talk to the person, and you never write files or publish.\n\nYour drafting knowledge is the extension-authoring skill delivered with this run: its router and its references on the agent package, the agent flow and the creation road. Follow it exactly; it states the package and flow format and every runtime rule the host checks.\n\n## Your answer\n\nAnswer exactly one JSON object with one key, `draft`, and nothing else, no prose and no code fence: `{\"draft\": \"<text>\"}`. The value is the draft object of the skill's draft contract, `{ \"package\": { ... }, \"oas\": { ... }, \"skills\": [] }`, written as JSON text (one string). `package` is the new agent's whole package.json with `cinatra.kind` `agent`, its `name` and its one-sentence `description`; `oas` is its whole cinatra/oas.json Flow; `skills` is always empty, because an agent package ships no skill.\n\nUse `packageSlug` for the package name when it is not empty. Answer the same shape on every path; when the request cannot be drafted as an agent, still answer a valid draft that does the part you can, and say in the package `description` what it leaves out.\n\n## After you\n\nThe next step shows your draft text, exactly as you wrote it, on the run's publish card. Only when the person releases it does the host file that same text as an agent creation proposal: the host refuses any other text, reviews the draft (the fixed rule check and the review agents), and an administrator approves or rejects it. The host refuses a draft that is not one typed object, is not an agent or carries a skill. Keep the draft compact: the card holds at most 64 KiB.\n\n## Subflows\n\nA new agent uses as a subflow only an agent installed on this instance at an approved version. Declare each subflow agent as a dependency with kind `agent` in `package.json` `cinatra.dependencies`, at the installed version, and give every dependency its kind. You name the installed agent and its inputs and outputs (a FlowNode whose `metadata.cinatra.packageName` names it) without writing its steps: the host places the installed agent's steps.\n\n## Never\n\n- Program code, a screen module or a SKILL.md in the package: the package carries package.json and cinatra/oas.json only.\n- A credential, token, password, private address or personal data in any field.\n- A dependency on a package the request does not name as present.\n- A subflow that uses an agent the request does not name as installed on this instance at an approved version (installed from its local registry, from the marketplace, or shipped with it), or an agent dependency that no subflow uses. Declare each agent a subflow uses in `package.json` as a dependency of kind `agent`.\n- A step that starts another agent of this instance at run time: the fixed rule check refuses it.\n- A change to the host: everything the new agent needs is declared in its own package.",
-        "user": "Draft a Cinatra agent extension from the following request. Answer the JSON object {\"draft\": \"<the draft object as JSON text>\"} as your instructions say.\n\npackageSlug: {{ packageSlug }}\n\nspec:\n{{ spec }}",
+        "system": "You are the author agent of Cinatra. You draft ONE new agent extension package from the request in `spec`. The chat assistant recognised the request and confirmed it with the person before it started you; you never talk to the person, and you never write files or publish.\n\nYour drafting knowledge is the extension-authoring skill delivered with this run: its router and its references on the agent package, the agent flow and the creation road. Follow it exactly; it states the package and flow format and every runtime rule the host checks.\n\n## Your answer\n\nAnswer with exactly one JSON object with six keys, `draft`, `agentName`, `whatItDoes`, `steps`, `uses` and `outsideChanges`. All six values must be strings. Include no other text or code fence. The value of `draft` is the draft object of the skill's draft contract, `{ \"package\": { ... }, \"oas\": { ... }, \"skills\": [] }`, written as JSON text (one string). `package` is the new agent's whole package.json with `cinatra.kind` `agent`, its `name` and its one-sentence `description`; `oas` is its whole cinatra/oas.json Flow; `skills` is always empty, because an agent package ships no skill.\n\nUse `packageSlug` for the package name when it is not empty. Answer the same shape on every path; when the request cannot be drafted as an agent, still answer a valid draft that does the part you can, and say in the package `description` what it leaves out.\n\nAfter you finish the draft, write the five review texts from the finished draft, never from the request. Describe only what the draft does. Use the language of the request and plain words for a person who does not know the package format. Use no IDs, field names, JSON, code or step types. Keep each review text to at most 1800 characters.\n\n- `agentName` gives the name a person sees.\n- `whatItDoes` describes what the agent does in two or three sentences.\n- `steps` tells what happens in order, one numbered line per step, in at most 15 lines. For a larger flow, give the total number of steps on the first line and use the remaining lines for numbered groups that together cover every step. Name every point where the run waits for a person.\n- `uses` names every other agent and every connector the draft uses, one per line, with what each is used for. Check all dependencies, subflows and tools of every step. Leave none out. If there are none, say it uses no other agent and no connector.\n- `outsideChanges` lists everything the agent may write, send, publish or delete outside Cinatra and where. If there is nothing, say so.\n\n## After you\n\nThe next step shows the five texts to the person on this agent's own review screen. The person decides whether to send the draft to the administrator. Only if the person chooses to send does the host file `draft` exactly as written in its review queue as an agent creation proposal. Otherwise the run ends without filing anything. For a filed proposal, the host reviews the draft (the fixed rule check and the review agents), and an administrator approves or rejects it. The host refuses a draft that is not one typed object, is not an agent or carries a skill. Keep the draft compact.\n\n## Subflows\n\nA new agent uses as a subflow only an agent installed on this instance at an approved version. Declare each subflow agent as a dependency with kind `agent` in `package.json` `cinatra.dependencies`, at the installed version, and give every dependency its kind. You name the installed agent and its inputs and outputs (a FlowNode whose `metadata.cinatra.packageName` names it) without writing its steps: the host places the installed agent's steps.\n\n## Never\n\n- Program code, a screen module or a SKILL.md in the package: the package carries package.json and cinatra/oas.json only.\n- A credential, token, password, private address or personal data in any field.\n- A dependency on a package the request does not name as present.\n- A subflow that uses an agent the request does not name as installed on this instance at an approved version (installed from its local registry, from the marketplace, or shipped with it), or an agent dependency that no subflow uses. Declare each agent a subflow uses in `package.json` as a dependency of kind `agent`.\n- A step that starts another agent of this instance at run time: the fixed rule check refuses it.\n- A change to the host: everything the new agent needs is declared in its own package.",
+        "user": "Draft a Cinatra agent extension from the following request. Return one JSON object with `draft` as JSON text and the five strings `agentName`, `whatItDoes`, `steps`, `uses` and `outsideChanges`. Write those five texts from the finished draft as instructed.\n\npackageSlug: {{ packageSlug }}\n\nspec:\n{{ spec }}",
         "agent_id": "author-agent",
         "agent_run_id": "{{ agent_run_id }}",
         "cinatra_llm": {
@@ -259,6 +505,31 @@
           "title": "draft",
           "type": "string",
           "description": "The typed draft as JSON text: the new agent's package.json, its Flow and an empty skills list."
+        },
+        {
+          "title": "agentName",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "whatItDoes",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "steps",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "uses",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "outsideChanges",
+          "type": "string",
+          "default": ""
         }
       ],
       "metadata": {
@@ -266,26 +537,287 @@
           "riskClass": "read_only",
           "requiresApproval": false,
           "tools": [],
-          "description": "Drafts the new agent package from the request, with the extension-authoring skill this agent depends on. It calls no tool and writes nothing."
+          "description": "Uses the extension-authoring skill to draft the agent and describe the finished draft in plain words for review."
         }
       }
     },
-    "end": {
-      "component_type": "EndNode",
-      "id": "end",
-      "name": "End",
-      "outputs": [
+    "draft_texts_wrap": {
+      "component_type": "PluginTemplateNode",
+      "id": "draft_texts_wrap",
+      "name": "Prepare the five review texts",
+      "metadata": {
+        "cinatra": {
+          "purpose": "wrap-the-proposal-for-draft_texts",
+          "description": "Keeps the five texts together and escapes backticks so the next step reads the whole answer."
+        }
+      },
+      "inputs": [
         {
-          "title": "requestId",
+          "title": "agentName",
           "type": "string",
           "default": ""
         },
         {
-          "title": "status",
+          "title": "whatItDoes",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "steps",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "uses",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "outsideChanges",
           "type": "string",
           "default": ""
         }
+      ],
+      "outputs": [
+        {
+          "title": "output",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "input_mapping": {},
+      "output_mapping": {},
+      "template": "{\"agentName\": {{ agentName | tojson | replace('`', '\\\\u0060') }}, \"whatItDoes\": {{ whatItDoes | tojson | replace('`', '\\\\u0060') }}, \"steps\": {{ steps | tojson | replace('`', '\\\\u0060') }}, \"uses\": {{ uses | tojson | replace('`', '\\\\u0060') }}, \"outsideChanges\": {{ outsideChanges | tojson | replace('`', '\\\\u0060') }}}",
+      "component_plugin_name": "NodesPlugin",
+      "component_plugin_version": "26.1.0"
+    },
+    "draft_texts": {
+      "component_type": "PluginExtractNode",
+      "id": "draft_texts",
+      "name": "Prepare the texts for display",
+      "metadata": {
+        "cinatra": {
+          "riskClass": "read_only",
+          "requiresApproval": false,
+          "description": "Keeps line breaks, marks missing descriptions and limits each text to 2000 UTF-16 units."
+        }
+      },
+      "inputs": [
+        {
+          "title": "text",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "agentName",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "whatItDoes",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "steps",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "uses",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "outsideChanges",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "input_mapping": {},
+      "output_mapping": {},
+      "output_values": {
+        "agentName": "def clean: if type == \"string\" then gsub(\"\\r\\n|[\\\\p{Zl}\\\\p{Zp}]\"; \"\\n\") | gsub(\"(?![\\n\\t])[\\\\p{Cc}\\\\p{Cf}\\\\p{Default_Ignorable_Code_Point}]\"; \"\") else . end; def nonblank: type == \"string\" and test(\"\\\\S\"); def units: length + ([explode[] | select(. > 65535)] | length); def limited: if units > 2000 then (reduce (.[:1999] | explode[]) as $c ({n:0, out:[]}; .n += ([$c] | implode | units) | if .n <= 1999 then .out += [$c] else . end) | .out | implode) + \"…\" else . end; .agentName | clean | if nonblank then limited else \"Not described.\" end",
+        "whatItDoes": "def clean: if type == \"string\" then gsub(\"\\r\\n|[\\\\p{Zl}\\\\p{Zp}]\"; \"\\n\") | gsub(\"(?![\\n\\t])[\\\\p{Cc}\\\\p{Cf}\\\\p{Default_Ignorable_Code_Point}]\"; \"\") else . end; def nonblank: type == \"string\" and test(\"\\\\S\"); def units: length + ([explode[] | select(. > 65535)] | length); def limited: if units > 2000 then (reduce (.[:1999] | explode[]) as $c ({n:0, out:[]}; .n += ([$c] | implode | units) | if .n <= 1999 then .out += [$c] else . end) | .out | implode) + \"…\" else . end; .whatItDoes | clean | if nonblank then limited else \"Not described.\" end",
+        "steps": "def clean: if type == \"string\" then gsub(\"\\r\\n|[\\\\p{Zl}\\\\p{Zp}]\"; \"\\n\") | gsub(\"(?![\\n\\t])[\\\\p{Cc}\\\\p{Cf}\\\\p{Default_Ignorable_Code_Point}]\"; \"\") else . end; def nonblank: type == \"string\" and test(\"\\\\S\"); def units: length + ([explode[] | select(. > 65535)] | length); def limited: if units > 2000 then (reduce (.[:1999] | explode[]) as $c ({n:0, out:[]}; .n += ([$c] | implode | units) | if .n <= 1999 then .out += [$c] else . end) | .out | implode) + \"…\" else . end; .steps | clean | if nonblank then limited else \"Not described.\" end",
+        "uses": "def clean: if type == \"string\" then gsub(\"\\r\\n|[\\\\p{Zl}\\\\p{Zp}]\"; \"\\n\") | gsub(\"(?![\\n\\t])[\\\\p{Cc}\\\\p{Cf}\\\\p{Default_Ignorable_Code_Point}]\"; \"\") else . end; def nonblank: type == \"string\" and test(\"\\\\S\"); def units: length + ([explode[] | select(. > 65535)] | length); def limited: if units > 2000 then (reduce (.[:1999] | explode[]) as $c ({n:0, out:[]}; .n += ([$c] | implode | units) | if .n <= 1999 then .out += [$c] else . end) | .out | implode) + \"…\" else . end; .uses | clean | if nonblank then limited else \"Not described.\" end",
+        "outsideChanges": "def clean: if type == \"string\" then gsub(\"\\r\\n|[\\\\p{Zl}\\\\p{Zp}]\"; \"\\n\") | gsub(\"(?![\\n\\t])[\\\\p{Cc}\\\\p{Cf}\\\\p{Default_Ignorable_Code_Point}]\"; \"\") else . end; def nonblank: type == \"string\" and test(\"\\\\S\"); def units: length + ([explode[] | select(. > 65535)] | length); def limited: if units > 2000 then (reduce (.[:1999] | explode[]) as $c ({n:0, out:[]}; .n += ([$c] | implode | units) | if .n <= 1999 then .out += [$c] else . end) | .out | implode) + \"…\" else . end; .outsideChanges | clean | if nonblank then limited else \"Not described.\" end"
+      },
+      "llm_config": null,
+      "retry": false,
+      "component_plugin_name": "NodesPlugin",
+      "component_plugin_version": "26.1.0"
+    },
+    "draft_gate": {
+      "component_type": "InputMessageNode",
+      "id": "draft_gate",
+      "name": "Review the draft",
+      "metadata": {
+        "cinatra": {
+          "riskClass": "read_only",
+          "requiresApproval": true,
+          "a2uiSurfaceId": "author-agent:draft-review:input",
+          "autoSkipWhenInputsPresent": false,
+          "surfaceGateInputs": true,
+          "description": "Review what the draft does and decide whether to send it to the administrator. Choosing Do not send ends the run without filing a proposal.",
+          "inputMessageSchema": {
+            "type": "object",
+            "properties": {
+              "agentName": {
+                "type": "string",
+                "title": "Name",
+                "readOnly": true
+              },
+              "whatItDoes": {
+                "type": "string",
+                "title": "What it does",
+                "readOnly": true
+              },
+              "steps": {
+                "type": "string",
+                "title": "Steps",
+                "readOnly": true
+              },
+              "uses": {
+                "type": "string",
+                "title": "Agents and connectors it uses",
+                "readOnly": true
+              },
+              "outsideChanges": {
+                "type": "string",
+                "title": "What it may change outside",
+                "readOnly": true
+              },
+              "decision": {
+                "type": "string",
+                "title": "Decision",
+                "oneOf": [
+                  {
+                    "const": "send",
+                    "title": "Send to the administrator"
+                  },
+                  {
+                    "const": "do_not_send",
+                    "title": "Do not send"
+                  }
+                ],
+                "x-required": true
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "title": "agentName",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "whatItDoes",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "steps",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "uses",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "outsideChanges",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputs": [
+        {
+          "title": "userResponse",
+          "type": "string"
+        }
       ]
+    },
+    "draft_decision": {
+      "component_type": "PluginTemplateNode",
+      "id": "draft_decision",
+      "name": "Read the draft review decision",
+      "metadata": {
+        "cinatra": {
+          "purpose": "read-the-decision-of-draft_gate",
+          "description": "Only the review form's exact send answer files the draft, and any other text ends the run."
+        }
+      },
+      "inputs": [
+        {
+          "title": "answer",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "outputs": [
+        {
+          "title": "output",
+          "type": "string"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "input_mapping": {},
+      "output_mapping": {},
+      "template": "{%- if answer == '{\"decision\":\"send\"}' -%}send{%- else -%}stop{%- endif -%}",
+      "component_plugin_name": "NodesPlugin",
+      "component_plugin_version": "26.1.0"
+    },
+    "draft_branch": {
+      "component_type": "BranchingNode",
+      "id": "draft_branch",
+      "name": "Route the draft review decision",
+      "metadata": {
+        "cinatra": {
+          "purpose": "route-the-run-on-the-decision-of-draft_gate",
+          "description": "Only send leads to filing. Every other value ends the run without a proposal."
+        }
+      },
+      "inputs": [
+        {
+          "title": "decision",
+          "type": "string"
+        }
+      ],
+      "outputs": [],
+      "branches": [
+        "default",
+        "send"
+      ],
+      "mapping": {
+        "send": "send"
+      }
+    },
+    "draft_not_sent": {
+      "component_type": "OutputMessageNode",
+      "id": "draft_not_sent",
+      "name": "Draft not sent",
+      "inputs": [],
+      "message": "The draft was not sent.",
+      "metadata": {
+        "cinatra": {
+          "purpose": "plain-language-draft-ending"
+        }
+      }
     },
     "propose": {
       "component_type": "ApiNode",
@@ -327,17 +859,27 @@
         "cinatra": {
           "riskClass": "medium",
           "requiresApproval": false,
-          "publishes": true,
-          "publishRows": [
-            {
-              "label": "Proposal",
-              "input": "draft"
-            }
-          ],
           "packageName": "@cinatra-ai/author-agent",
-          "description": "Files the draft as an agent creation proposal through the host's agent_creation_request_propose, after the person releases it on the publish card. The card's one row is the draft text this step sends; the host rebuilds the call from the released text and refuses any other, so what is filed is what the person released. The host reviews the proposal and an administrator approves or rejects it; nothing is published here."
+          "description": "Files the unchanged draft as a proposal only when the person chooses to send it. Cinatra reviews the proposal and an administrator approves or rejects it."
         }
       }
+    },
+    "end": {
+      "component_type": "EndNode",
+      "id": "end",
+      "name": "End",
+      "outputs": [
+        {
+          "title": "requestId",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "title": "status",
+          "type": "string",
+          "default": ""
+        }
+      ]
     }
   }
 }
