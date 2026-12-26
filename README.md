@@ -1,6 +1,11 @@
 # Author Agent
 
-Draft a brand-new Cinatra agent extension from one description of what it should do, and file the draft as an agent creation proposal. The chat assistant does not draft agents itself: when a person asks it for a new agent, it confirms the request and starts this agent. The draft is filed as one text, the package name and description included, into the platform's review queue; the platform reviews it and an administrator decides.
+Describe the agent you want in chat. The chat assistant confirms your request and starts the Author Agent, which drafts the new agent.
+
+On the Author Agent’s own **Review the draft** screen, you see the name, what the agent does, its steps, the agents and connectors it uses, and what it may change outside Cinatra. The screen describes the finished draft in plain words.
+
+- **Send to the administrator** files the complete draft exactly as written. Cinatra reviews the proposal and an administrator decides whether to approve it.
+- **Do not send** ends the run without filing anything. An unclear answer has the same result.
 
 ## Works with
 
@@ -12,7 +17,8 @@ Draft a brand-new Cinatra agent extension from one description of what it should
 
 - Draft a new Cinatra agent extension (`kind: agent`): its package file and its flow, from a free-form request
 - Accept `spec` (the request) and an optional `packageSlug`
-- File the whole draft (package file and flow) as one text as an agent creation proposal through the platform
+- File the package file and flow together as one proposal only if you choose to send it
 - Install: it needs `@cinatra-ai/extension-authoring-skill` installed
 - Configure: no credentials required; the agent runs through the platform model bridge
+- Answer the review screen within seven days and do not stop the run there: a later answer files nothing, and a run stopped at this screen cannot be resumed. Start a new run in both cases
 - Troubleshoot: if a draft is refused, the run names the reason (not a typed draft, not an agent, or a skill inside the agent package); if the proposal is rejected, ask the chat again with the rejection reason

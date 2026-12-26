@@ -5,7 +5,7 @@
     "cinatra"
   ],
   "license": "Apache-2.0",
-  "description": "Author agent: drafts a new Cinatra agent extension package from a request, with the extension-authoring skill it depends on, and files the draft as an agent creation proposal for an administrator to decide.",
+  "description": "The Author Agent drafts a new Cinatra agent from your request. On its own review screen, you see the draft in plain words and decide whether to send it to the administrator.",
   "type": "module",
   "cinatra": {
     "apiVersion": "cinatra.ai/v1",
