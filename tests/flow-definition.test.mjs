@@ -42,6 +42,7 @@ test("the flow has exactly these steps", () => {
     "draft_decision": "PluginTemplateNode",
     "draft_branch": "BranchingNode",
     "draft_not_sent": "OutputMessageNode",
+    "draft_sent": "OutputMessageNode",
     "end": "EndNode",
     "propose": "ApiNode"
   });
@@ -135,7 +136,8 @@ test("the steps run in this order and hand on these values", () => {
     "draft_branch.send > propose",
     "draft_branch.default > draft_not_sent",
     "draft_not_sent > end",
-    "propose > end",
+    "propose > draft_sent",
+    "draft_sent > end",
     "start > author",
   ].sort());
   assert.deepEqual(dataWires, [

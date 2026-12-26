@@ -70,6 +70,9 @@
       "$component_ref": "propose"
     },
     {
+      "$component_ref": "draft_sent"
+    },
+    {
       "$component_ref": "end"
     }
   ],
@@ -168,9 +171,19 @@
     },
     {
       "component_type": "ControlFlowEdge",
-      "name": "propose_to_end",
+      "name": "propose_to_draft_sent",
       "from_node": {
         "$component_ref": "propose"
+      },
+      "to_node": {
+        "$component_ref": "draft_sent"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_sent_to_end",
+      "from_node": {
+        "$component_ref": "draft_sent"
       },
       "to_node": {
         "$component_ref": "end"
@@ -861,6 +874,18 @@
           "requiresApproval": false,
           "packageName": "@cinatra-ai/author-agent",
           "description": "Files the unchanged draft as a proposal only when the person chooses to send it. Cinatra reviews the proposal and an administrator approves or rejects it."
+        }
+      }
+    },
+    "draft_sent": {
+      "component_type": "OutputMessageNode",
+      "id": "draft_sent",
+      "name": "Draft sent",
+      "inputs": [],
+      "message": "The draft was sent to the administrator.",
+      "metadata": {
+        "cinatra": {
+          "purpose": "plain-language-draft-ending"
         }
       }
     },

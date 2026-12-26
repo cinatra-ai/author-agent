@@ -41,8 +41,19 @@ test("the draft review shows five facts and requires one explicit choice", () =>
   assert.equal(Object.hasOwn(schema, "default"), false);
 });
 
-test("the run ends with a single message when the draft is not sent", () => {
+test("the run ends with a single message for each draft review outcome", () => {
+  assert.equal(refs.draft_sent.message, "The draft was sent to the administrator.");
   assert.equal(refs.draft_not_sent.message, "The draft was not sent.");
+
+  for (const [ending, source, branch] of [
+    ["draft_sent", "propose", undefined],
+    ["draft_not_sent", "draft_branch", "default"],
+  ]) {
+    const incoming = flow.control_flow_connections.filter((edge) => edge.to_node.$component_ref === ending);
+    const outgoing = flow.control_flow_connections.filter((edge) => edge.from_node.$component_ref === ending);
+    assert.deepEqual(incoming.map((edge) => [edge.from_node.$component_ref, edge.from_branch]), [[source, branch]]);
+    assert.deepEqual(outgoing.map((edge) => edge.to_node.$component_ref), ["end"]);
+  }
 });
 
 const probe = spawnSync("jq", ["--version"]);
