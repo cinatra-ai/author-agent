@@ -66,7 +66,7 @@ function jq(program, input) {
   return result.stdout.replace(/\n$/, "");
 }
 
-test("only an explicit send decision files the draft", jqOptions, () => {
+test("the draft is filed only on send with nothing of the person beside it", jqOptions, () => {
   function check(answer, expected) {
     const decision = jq(refs.draft_decision.output_values.decision, { answer });
     assert.equal(decision, expected, JSON.stringify(answer));
@@ -77,36 +77,39 @@ test("only an explicit send decision files the draft", jqOptions, () => {
     assert.equal(edge.to_node.$component_ref, expected === "send" ? "propose" : "draft_not_sent");
   }
 
-  const choices = refs.draft_gate.metadata.cinatra.inputMessageSchema.properties.decision.oneOf;
-  const review = { ...facts, agentName: 'The "reader"', steps: "Read\n```json\n{}\n```" };
-  const attachments = [{ name: "file" }];
-  for (const { const: decision } of choices) {
-    const expected = decision === "send" ? "send" : "stop";
-    const full = JSON.stringify({ ...review, decision });
-    check(JSON.stringify({ decision }), expected);
-    check(full, expected);
-    check(JSON.stringify({ text: full, attachments }), expected);
-    check(" " + JSON.stringify({ decision }, null, 2) + "\n", expected);
-    check({ ...review, decision }, expected);
-    check({ text: { ...review, decision }, attachments }, expected);
-  }
+  const button = (decision) => JSON.stringify({ decision });
+  const send = button("send");
+  // The five texts quote the answer and hold a code fence: a text never decides.
+  const review = { ...facts, agentName: 'The "reader"', whatItDoes: `Writes ${send}`, steps: "Read\n```json\n{}\n```" };
+  const asked = (decision) => JSON.stringify({ ...review, decision });
 
-  const send = '{"decision":"send"}';
-  for (const decision of ["do_not_send", undefined]) {
-    check(JSON.stringify({ ...review, steps: send, decision }), "stop");
-    check(JSON.stringify({ text: JSON.stringify({ decision }), attachments: [{ text: send }] }), "stop");
+  // The two forms the host sends: the button, and the assistant when it is asked.
+  check(send, "send");
+  check(asked("send"), "send");
+  check(button("do_not_send"), "stop");
+  check(asked("do_not_send"), "stop");
+
+  // Send with something of the person beside it.
+  const attachments = [{ name: "file" }];
+  for (const beside of [{ comment: "Do not send" }, { approvalNote: "Wait" }, { userResponse: "no" }, { attachments }]) {
+    check(JSON.stringify({ decision: "send", ...beside }), "stop");
+    check(JSON.stringify({ ...review, decision: "send", ...beside }), "stop");
   }
+  check(JSON.stringify({ text: send, attachments }), "stop");
+  check(JSON.stringify({ text: asked("send"), attachments }), "stop");
+
+  // Two decisions, in both orders.
+  check('{"decision":"do_not_send","decision":"send"}', "stop");
+  check('{"decision":"send","decision":"do_not_send"}', "stop");
+  check('{"decision":"send", "decision" : "send"}', "stop");
+
+  // No decision, no declared decision, or no answer of the form.
   for (const answer of [
     "", " ", "send", "do_not_send", "[Approved by operator]", "[Resumed by operator after stop]",
-    null, "null", "42", "false", JSON.stringify(send), '{"decision":',
-    '{"nested":{"decision":"send"}}',
-    '{"decision":"SEND"}',
-    '{"decision":true}', '{"decision":["send"]}',
-    "[" + send + "]",
-    JSON.stringify({ text: send }),
-    JSON.stringify({ text: send, attachments, extra: true }),
-    JSON.stringify({ text: "invalid", attachments }),
-    "Please send the draft",
+    null, "null", "42", "false", JSON.stringify(send), '{"decision":', { decision: "send" },
+    JSON.stringify(review), '{"nested":{"decision":"send"}}', JSON.stringify({ text: send }),
+    '{"decision":"SEND"}', '{"decision":" send"}', '{"decision":""}', '{"decision":null}', '{"decision":true}', '{"decision":["send"]}',
+    "[" + send + "]", send + send, send + " please", "Please send the draft",
   ]) {
     check(answer, "stop");
   }

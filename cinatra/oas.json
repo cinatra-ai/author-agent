@@ -828,7 +828,7 @@
         "cinatra": {
           "riskClass": "read_only",
           "requiresApproval": false,
-          "description": "Reads the decision from the review answer or its text when files are attached. Only an explicit send choice files the draft."
+          "description": "Reads the decision out of the review answer. Only send files the draft, and only when the answer holds nothing else than the texts of the form."
         }
       },
       "inputs": [
@@ -850,7 +850,7 @@
       "input_mapping": {},
       "output_mapping": {},
       "output_values": {
-        "decision": "def decode: if type == \"string\" then fromjson else . end; try (.answer | decode | if type == \"object\" and keys == [\"attachments\", \"text\"] then .text | decode else . end | if type == \"object\" and .decision == \"send\" then \"send\" else \"stop\" end) catch \"stop\""
+        "decision": "try (.answer | if type == \"string\" and ([scan(\"\\\"decision\\\"\\\\s*:\")] | length) == 1 then fromjson else null end | if type == \"object\" and .decision == \"send\" and (keys - [\"agentName\", \"decision\", \"outsideChanges\", \"steps\", \"uses\", \"whatItDoes\"]) == [] then \"send\" else \"stop\" end) catch \"stop\""
       },
       "llm_config": null,
       "retry": false,
