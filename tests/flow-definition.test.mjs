@@ -39,7 +39,8 @@ test("the flow has exactly these steps", () => {
     "draft_texts_wrap": "PluginTemplateNode",
     "draft_texts": "PluginExtractNode",
     "draft_gate": "InputMessageNode",
-    "draft_decision": "PluginTemplateNode",
+    "draft_answer_wrap": "PluginTemplateNode",
+    "draft_decision": "PluginExtractNode",
     "draft_branch": "BranchingNode",
     "draft_not_sent": "OutputMessageNode",
     "draft_sent": "OutputMessageNode",
@@ -115,7 +116,10 @@ test("the review receives only the five descriptions and returns one answer", ()
   }
   assert.deepEqual(refs.draft_texts.inputs, [text("text")]);
   assert.deepEqual(refs.draft_gate.outputs, [text("userResponse")]);
-  assert.deepEqual(refs.draft_decision.inputs, [optional("answer")]);
+  assert.deepEqual(refs.draft_answer_wrap.inputs, [optional("answer")]);
+  assert.deepEqual(refs.draft_answer_wrap.outputs, [text("output")]);
+  assert.deepEqual(refs.draft_decision.inputs, [text("text")]);
+  assert.deepEqual(refs.draft_decision.outputs, [{ ...text("decision"), default: "stop" }]);
   assert.deepEqual(refs.draft_branch.inputs, [text("decision")]);
   assert.deepEqual(refs.draft_not_sent.inputs, []);
 });
@@ -131,7 +135,8 @@ test("the steps run in this order and hand on these values", () => {
     "author > draft_texts_wrap",
     "draft_texts_wrap > draft_texts",
     "draft_texts > draft_gate",
-    "draft_gate > draft_decision",
+    "draft_gate > draft_answer_wrap",
+    "draft_answer_wrap > draft_decision",
     "draft_decision > draft_branch",
     "draft_branch.send > propose",
     "draft_branch.default > draft_not_sent",
@@ -144,8 +149,9 @@ test("the steps run in this order and hand on these values", () => {
     ...fields.map((key) => `author.${key} > draft_texts_wrap.${key}`),
     "draft_texts_wrap.output > draft_texts.text",
     ...fields.map((key) => `draft_texts.${key} > draft_gate.${key}`),
-    "draft_gate.userResponse > draft_decision.answer",
-    "draft_decision.output > draft_branch.decision",
+    "draft_gate.userResponse > draft_answer_wrap.answer",
+    "draft_answer_wrap.output > draft_decision.text",
+    "draft_decision.decision > draft_branch.decision",
     "author.draft > propose.draft",
     "propose.requestId > end.requestId",
     "propose.status > end.status",
@@ -166,13 +172,14 @@ test("only the gate's send branch files the original draft and no step declares 
   for (const [target, source] of [
     ["propose", "draft_branch.send"],
     ["draft_branch", "draft_decision"],
-    ["draft_decision", "draft_gate"],
+    ["draft_decision", "draft_answer_wrap"],
+    ["draft_answer_wrap", "draft_gate"],
   ]) {
     assert.deepEqual(controlWires.filter((wire) => wire.endsWith(" > " + target)), [source + " > " + target]);
   }
   assert.deepEqual(refs.draft_branch.mapping, { send: "send" });
   assert.deepEqual(refs.draft_branch.branches, ["default", "send"]);
-  assert.equal(refs.draft_decision.template, "{%- if answer == '{\"decision\":\"send\"}' -%}send{%- else -%}stop{%- endif -%}");
+  assert.equal(refs.draft_answer_wrap.template, "{\"answer\": {{ answer | tojson | replace('`', '\\\\u0060') }} }");
   assert.deepEqual(dataWires.filter((wire) => wire.endsWith(" > propose.draft")), ["author.draft > propose.draft"]);
   assert.equal(refs.propose.data.tool, "agent_creation_request_propose");
   assert.deepEqual(refs.propose.data.input, { draft: "{{ draft }}" });

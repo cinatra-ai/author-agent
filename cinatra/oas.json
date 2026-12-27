@@ -58,6 +58,9 @@
       "$component_ref": "draft_gate"
     },
     {
+      "$component_ref": "draft_answer_wrap"
+    },
+    {
       "$component_ref": "draft_decision"
     },
     {
@@ -119,9 +122,19 @@
     },
     {
       "component_type": "ControlFlowEdge",
-      "name": "draft_gate_to_draft_decision",
+      "name": "draft_gate_to_draft_answer_wrap",
       "from_node": {
         "$component_ref": "draft_gate"
+      },
+      "to_node": {
+        "$component_ref": "draft_answer_wrap"
+      }
+    },
+    {
+      "component_type": "ControlFlowEdge",
+      "name": "draft_answer_wrap_to_draft_decision",
+      "from_node": {
+        "$component_ref": "draft_answer_wrap"
       },
       "to_node": {
         "$component_ref": "draft_decision"
@@ -361,23 +374,35 @@
     },
     {
       "component_type": "DataFlowEdge",
-      "name": "draft_gate_userResponse_to_draft_decision_answer",
+      "name": "draft_gate_userResponse_to_draft_answer_wrap_answer",
       "source_node": {
         "$component_ref": "draft_gate"
       },
       "source_output": "userResponse",
       "destination_node": {
-        "$component_ref": "draft_decision"
+        "$component_ref": "draft_answer_wrap"
       },
       "destination_input": "answer"
     },
     {
       "component_type": "DataFlowEdge",
-      "name": "draft_decision_output_to_draft_branch_decision",
+      "name": "draft_answer_wrap_output_to_draft_decision_text",
+      "source_node": {
+        "$component_ref": "draft_answer_wrap"
+      },
+      "source_output": "output",
+      "destination_node": {
+        "$component_ref": "draft_decision"
+      },
+      "destination_input": "text"
+    },
+    {
+      "component_type": "DataFlowEdge",
+      "name": "draft_decision_decision_to_draft_branch_decision",
       "source_node": {
         "$component_ref": "draft_decision"
       },
-      "source_output": "output",
+      "source_output": "decision",
       "destination_node": {
         "$component_ref": "draft_branch"
       },
@@ -763,14 +788,14 @@
         }
       ]
     },
-    "draft_decision": {
+    "draft_answer_wrap": {
       "component_type": "PluginTemplateNode",
-      "id": "draft_decision",
-      "name": "Read the draft review decision",
+      "id": "draft_answer_wrap",
+      "name": "Hand the draft review answer to its reading step",
       "metadata": {
         "cinatra": {
-          "purpose": "read-the-decision-of-draft_gate",
-          "description": "Only the review form's exact send answer files the draft, and any other text ends the run."
+          "purpose": "wrap-the-answer-for-draft_decision",
+          "description": "Escapes backticks so code fences in the review texts cannot split the answer."
         }
       },
       "inputs": [
@@ -791,7 +816,44 @@
       ],
       "input_mapping": {},
       "output_mapping": {},
-      "template": "{%- if answer == '{\"decision\":\"send\"}' -%}send{%- else -%}stop{%- endif -%}",
+      "template": "{\"answer\": {{ answer | tojson | replace('`', '\\\\u0060') }} }",
+      "component_plugin_name": "NodesPlugin",
+      "component_plugin_version": "26.1.0"
+    },
+    "draft_decision": {
+      "component_type": "PluginExtractNode",
+      "id": "draft_decision",
+      "name": "Read the draft review decision",
+      "metadata": {
+        "cinatra": {
+          "riskClass": "read_only",
+          "requiresApproval": false,
+          "description": "Reads the decision from the review answer or its text when files are attached. Only an explicit send choice files the draft."
+        }
+      },
+      "inputs": [
+        {
+          "title": "text",
+          "type": "string"
+        }
+      ],
+      "outputs": [
+        {
+          "title": "decision",
+          "type": "string",
+          "default": "stop"
+        }
+      ],
+      "branches": [
+        "next"
+      ],
+      "input_mapping": {},
+      "output_mapping": {},
+      "output_values": {
+        "decision": "def decode: if type == \"string\" then fromjson else . end; try (.answer | decode | if type == \"object\" and keys == [\"attachments\", \"text\"] then .text | decode else . end | if type == \"object\" and .decision == \"send\" then \"send\" else \"stop\" end) catch \"stop\""
+      },
+      "llm_config": null,
+      "retry": false,
       "component_plugin_name": "NodesPlugin",
       "component_plugin_version": "26.1.0"
     },

@@ -66,44 +66,49 @@ function jq(program, input) {
   return result.stdout.replace(/\n$/, "");
 }
 
-test("only the review form's exact send answer files the draft", () => {
-  const inputs = flow.data_flow_connections.filter((edge) => edge.destination_node.$component_ref === "draft_decision");
-  assert.deepEqual(inputs.map((edge) => [edge.source_node.$component_ref, edge.source_output, edge.destination_input]), [
-    ["draft_gate", "userResponse", "answer"],
-  ]);
-
-  const match = refs.draft_decision.template.match(
-    /^\{%- if answer == '([^']*)' -%\}([^{}]*)\{%- else -%\}([^{}]*)\{%- endif -%\}$/,
-  );
-  assert.ok(match, "draft_decision must compare the whole answer with one literal");
-  const [, literal, yes, no] = match;
-  function nextNode(answer) {
-    const decision = answer === literal ? yes : no;
+test("only an explicit send decision files the draft", jqOptions, () => {
+  function check(answer, expected) {
+    const decision = jq(refs.draft_decision.output_values.decision, { answer });
+    assert.equal(decision, expected, JSON.stringify(answer));
     const branch = refs.draft_branch.mapping[decision] ?? "default";
     const edge = flow.control_flow_connections.find(
       (edge) => edge.from_node.$component_ref === "draft_branch" && edge.from_branch === branch,
     );
-    return edge.to_node.$component_ref;
+    assert.equal(edge.to_node.$component_ref, expected === "send" ? "propose" : "draft_not_sent");
   }
 
   const choices = refs.draft_gate.metadata.cinatra.inputMessageSchema.properties.decision.oneOf;
-  const [send, doNotSend] = choices.map((choice) => JSON.stringify({ decision: choice.const }));
-  assert.equal(nextNode(send), "propose");
-  assert.equal(nextNode(doNotSend), "draft_not_sent");
+  const review = { ...facts, agentName: 'The "reader"', steps: "Read\n```json\n{}\n```" };
+  const attachments = [{ name: "file" }];
+  for (const { const: decision } of choices) {
+    const expected = decision === "send" ? "send" : "stop";
+    const full = JSON.stringify({ ...review, decision });
+    check(JSON.stringify({ decision }), expected);
+    check(full, expected);
+    check(JSON.stringify({ text: full, attachments }), expected);
+    check(" " + JSON.stringify({ decision }, null, 2) + "\n", expected);
+    check({ ...review, decision }, expected);
+    check({ text: { ...review, decision }, attachments }, expected);
+  }
 
+  const send = '{"decision":"send"}';
+  for (const decision of ["do_not_send", undefined]) {
+    check(JSON.stringify({ ...review, steps: send, decision }), "stop");
+    check(JSON.stringify({ text: JSON.stringify({ decision }), attachments: [{ text: send }] }), "stop");
+  }
   for (const answer of [
     "", " ", "send", "do_not_send", "[Approved by operator]", "[Resumed by operator after stop]",
-    '{"decision":"do_not_send","decision":"send"}',
-    '{"decision":"send","decision":"do_not_send"}',
-    " " + send, send + " ", send + "\n",
-    '{"decision": "send"}',
+    null, "null", "42", "false", JSON.stringify(send), '{"decision":',
+    '{"nested":{"decision":"send"}}',
     '{"decision":"SEND"}',
-    '{"decision":"send","approved":true}',
+    '{"decision":true}', '{"decision":["send"]}',
     "[" + send + "]",
-    JSON.stringify({ text: send, attachments: [{ name: "file" }] }),
+    JSON.stringify({ text: send }),
+    JSON.stringify({ text: send, attachments, extra: true }),
+    JSON.stringify({ text: "invalid", attachments }),
     "Please send the draft",
   ]) {
-    assert.equal(nextNode(answer), "draft_not_sent", JSON.stringify(answer));
+    check(answer, "stop");
   }
 });
 
