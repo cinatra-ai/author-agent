@@ -4,8 +4,7 @@ Describe the agent you want in chat. The chat assistant confirms your request an
 
 On the Author Agent’s own **Review the draft** screen, you see the name, what the agent does, its steps, the agents and connectors it uses, and what it may change outside Cinatra. The screen describes the finished draft in plain words.
 
-- **Send to the administrator** files the complete draft exactly as written. The run ends with “The draft was sent to the administrator.” Cinatra reviews the proposal and an administrator decides whether to approve it.
-- **Do not send** ends the run without filing anything. An unclear answer has the same result.
+**Send to the administrator** files the complete draft exactly as written. The run ends with “The draft was sent to the administrator.” Cinatra reviews the proposal and an administrator decides whether to approve it. **Do not send** ends the run without filing anything. An unclear answer has the same result.
 
 ## Works with
 
