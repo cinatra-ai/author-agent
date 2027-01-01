@@ -13,7 +13,6 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const oas = JSON.parse(readFileSync(join(root, "cinatra/oas.json"), "utf8"));
 const refs = oas.$referenced_components;
 const cinatra = oas.metadata.cinatra;
-const titlesAndTypes = (list) => Object.fromEntries(list.map((entry) => [entry.title, entry.type]));
 const stepsOf = (type) => Object.entries(refs).filter(([, step]) => step.component_type === type);
 
 // The connections as sorted text, so that their place in the file does not count.
@@ -37,9 +36,18 @@ test("the flow has exactly these steps", () => {
   assert.deepEqual(types, {
     "start": "StartNode",
     "author": "ApiNode",
+    "draft_texts_wrap": "PluginTemplateNode",
+    "draft_texts": "PluginExtractNode",
+    "draft_gate": "InputMessageNode",
+    "draft_answer_wrap": "PluginTemplateNode",
+    "draft_decision": "PluginExtractNode",
+    "draft_branch": "BranchingNode",
+    "draft_not_sent": "OutputMessageNode",
+    "draft_sent": "OutputMessageNode",
     "end": "EndNode",
     "propose": "ApiNode"
   });
+  assert.deepEqual(oas.nodes.map((node) => node.$component_ref).sort(), Object.keys(types).sort());
 });
 
 // The model steps, each with the tools it is offered.
@@ -94,22 +102,56 @@ test("the start step asks for these inputs and declares the others as plumbing",
   assert.deepEqual(oas.inputs.map((i) => i.title).sort(), refs.start.inputs.map((i) => i.title).sort());
 });
 
-test("the run ends on these values", () => {
+const fields = ["agentName", "whatItDoes", "steps", "uses", "outsideChanges"];
+const text = (title) => ({ title, type: "string" });
+const optional = (title) => ({ ...text(title), default: "" });
+
+test("the review receives only the five descriptions and returns one answer", () => {
+  const [draft, ...facts] = refs.author.outputs;
+  assert.equal(draft.title, "draft");
+  assert.equal(draft.type, "string");
+  assert.equal(Object.hasOwn(draft, "default"), false);
+  for (const ports of [facts, refs.draft_texts_wrap.inputs, refs.draft_texts.outputs, refs.draft_gate.inputs]) {
+    assert.deepEqual(ports, fields.map(optional));
+  }
+  assert.deepEqual(refs.draft_texts.inputs, [text("text")]);
+  assert.deepEqual(refs.draft_gate.outputs, [text("userResponse")]);
+  assert.deepEqual(refs.draft_answer_wrap.inputs, [optional("answer")]);
+  assert.deepEqual(refs.draft_answer_wrap.outputs, [text("output")]);
+  assert.deepEqual(refs.draft_decision.inputs, [text("text")]);
+  assert.deepEqual(refs.draft_decision.outputs, [{ ...text("decision"), default: "stop" }]);
+  assert.deepEqual(refs.draft_branch.inputs, [text("decision")]);
+  assert.deepEqual(refs.draft_not_sent.inputs, []);
+});
+
+test("without a proposal the request ID and status default to empty strings", () => {
   for (const outputs of [refs.end.outputs, oas.outputs]) {
-    assert.deepEqual(titlesAndTypes(outputs), {
-      requestId: "string",
-      status: "string",
-    });
+    assert.deepEqual(outputs, [optional("requestId"), optional("status")]);
   }
 });
 
 test("the steps run in this order and hand on these values", () => {
   assert.deepEqual(controlWires, [
-    "author > propose",
-    "propose > end",
+    "author > draft_texts_wrap",
+    "draft_texts_wrap > draft_texts",
+    "draft_texts > draft_gate",
+    "draft_gate > draft_answer_wrap",
+    "draft_answer_wrap > draft_decision",
+    "draft_decision > draft_branch",
+    "draft_branch.send > propose",
+    "draft_branch.default > draft_not_sent",
+    "draft_not_sent > end",
+    "propose > draft_sent",
+    "draft_sent > end",
     "start > author",
-  ]);
+  ].sort());
   assert.deepEqual(dataWires, [
+    ...fields.map((key) => `author.${key} > draft_texts_wrap.${key}`),
+    "draft_texts_wrap.output > draft_texts.text",
+    ...fields.map((key) => `draft_texts.${key} > draft_gate.${key}`),
+    "draft_gate.userResponse > draft_answer_wrap.answer",
+    "draft_answer_wrap.output > draft_decision.text",
+    "draft_decision.decision > draft_branch.decision",
     "author.draft > propose.draft",
     "propose.requestId > end.requestId",
     "propose.status > end.status",
@@ -117,17 +159,36 @@ test("the steps run in this order and hand on these values", () => {
     "start.agent_run_id > propose.agent_run_id",
     "start.packageSlug > author.packageSlug",
     "start.spec > author.spec",
-  ]);
+  ].sort());
 });
 
-// Filing the draft is the one step that stops for the person: the application holds
-// the run on its publish card in front of it, and the card's one row is the draft
-// text that the step sends.
-test("the draft is filed only from a publishing step whose card shows the text it sends", () => {
-  const declaring = Object.entries(refs)
-    .filter(([, step]) => Object.hasOwn(step.metadata?.cinatra ?? {}, "publishes"))
-    .map(([id, step]) => [id, step.metadata.cinatra.publishes, step.metadata.cinatra.publishRows]);
-  assert.deepEqual(declaring, [["propose", true, [{ label: "Proposal", input: "draft" }]]]);
+test("only the gate's send branch files the original draft and no step declares publishing", () => {
+  for (const [id, step] of Object.entries(refs)) {
+    for (const key of ["publishes", "publishRows"]) {
+      assert.equal(Object.hasOwn(step.metadata?.cinatra ?? {}, key), false, id);
+    }
+  }
+  // Follow the only incoming control edge at each step back to the gate.
+  for (const [target, source] of [
+    ["propose", "draft_branch.send"],
+    ["draft_branch", "draft_decision"],
+    ["draft_decision", "draft_answer_wrap"],
+    ["draft_answer_wrap", "draft_gate"],
+  ]) {
+    assert.deepEqual(controlWires.filter((wire) => wire.endsWith(" > " + target)), [source + " > " + target]);
+  }
+  assert.deepEqual(refs.draft_branch.mapping, { send: "send" });
+  assert.deepEqual(refs.draft_branch.branches, ["default", "send"]);
+  assert.equal(refs.draft_answer_wrap.template, "{\"answer\": {{ answer | tojson | replace('`', '\\\\u0060') }} }");
+  assert.deepEqual(dataWires.filter((wire) => wire.endsWith(" > propose.draft")), ["author.draft > propose.draft"]);
   assert.equal(refs.propose.data.tool, "agent_creation_request_propose");
   assert.deepEqual(refs.propose.data.input, { draft: "{{ draft }}" });
+});
+
+test("the filing step waits for exactly the one choice of the review step that leads to it", () => {
+  assert.deepEqual(refs.propose.metadata.cinatra.filesAfterAnswer, { decision: "send" });
+  const choices = refs.draft_gate.metadata.cinatra.inputMessageSchema.properties.decision.oneOf.map((choice) => choice.const);
+  const leading = choices.filter((choice) =>
+    controlWires.includes(`draft_branch.${refs.draft_branch.mapping[choice] ?? "default"} > propose`));
+  assert.deepEqual(leading, [refs.propose.metadata.cinatra.filesAfterAnswer.decision]);
 });
