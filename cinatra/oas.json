@@ -935,7 +935,10 @@
           "riskClass": "medium",
           "requiresApproval": false,
           "packageName": "@cinatra-ai/author-agent",
-          "description": "Files the unchanged draft as a proposal only when the person chooses to send it. Cinatra reviews the proposal and an administrator approves or rejects it."
+          "description": "Files the unchanged draft as a proposal only when the person chooses to send it. Cinatra reviews the proposal and an administrator approves or rejects it.",
+          "filesAfterAnswer": {
+            "decision": "send"
+          }
         }
       }
     },
