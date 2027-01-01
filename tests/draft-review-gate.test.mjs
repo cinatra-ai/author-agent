@@ -66,7 +66,7 @@ function jq(program, input) {
   return result.stdout.replace(/\n$/, "");
 }
 
-test("the draft is filed only on send with nothing of the person beside it", jqOptions, () => {
+test("only send with nothing of the person beside it leads to the filing step", jqOptions, () => {
   function check(answer, expected) {
     const decision = jq(refs.draft_decision.output_values.decision, { answer });
     assert.equal(decision, expected, JSON.stringify(answer));
@@ -81,13 +81,15 @@ test("the draft is filed only on send with nothing of the person beside it", jqO
   const send = button("send");
   // The five texts quote the answer and hold a code fence: a text never decides.
   const review = { ...facts, agentName: 'The "reader"', whatItDoes: `Writes ${send}`, steps: "Read\n```json\n{}\n```" };
-  const asked = (decision) => JSON.stringify({ ...review, decision });
+  const withTexts = (decision) => JSON.stringify({ ...review, decision });
 
-  // The two forms the host sends: the button, and the assistant when it is asked.
+  // The two forms that lead to the filing step: the decision alone, as the button sends it, and the decision with
+  // the five read-only texts. Whether the draft is then filed is core's check: it files only after the person's own
+  // answer on this step, never after an answer that the chat assistant gives.
   check(send, "send");
-  check(asked("send"), "send");
+  check(withTexts("send"), "send");
   check(button("do_not_send"), "stop");
-  check(asked("do_not_send"), "stop");
+  check(withTexts("do_not_send"), "stop");
 
   // Send with something of the person beside it.
   const attachments = [{ name: "file" }];
@@ -96,7 +98,7 @@ test("the draft is filed only on send with nothing of the person beside it", jqO
     check(JSON.stringify({ ...review, decision: "send", ...beside }), "stop");
   }
   check(JSON.stringify({ text: send, attachments }), "stop");
-  check(JSON.stringify({ text: asked("send"), attachments }), "stop");
+  check(JSON.stringify({ text: withTexts("send"), attachments }), "stop");
 
   // Two decisions, in both orders.
   check('{"decision":"do_not_send","decision":"send"}', "stop");

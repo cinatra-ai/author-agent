@@ -184,3 +184,11 @@ test("only the gate's send branch files the original draft and no step declares 
   assert.equal(refs.propose.data.tool, "agent_creation_request_propose");
   assert.deepEqual(refs.propose.data.input, { draft: "{{ draft }}" });
 });
+
+test("the filing step waits for exactly the one choice of the review step that leads to it", () => {
+  assert.deepEqual(refs.propose.metadata.cinatra.filesAfterAnswer, { decision: "send" });
+  const choices = refs.draft_gate.metadata.cinatra.inputMessageSchema.properties.decision.oneOf.map((choice) => choice.const);
+  const leading = choices.filter((choice) =>
+    controlWires.includes(`draft_branch.${refs.draft_branch.mapping[choice] ?? "default"} > propose`));
+  assert.deepEqual(leading, [refs.propose.metadata.cinatra.filesAfterAnswer.decision]);
+});
